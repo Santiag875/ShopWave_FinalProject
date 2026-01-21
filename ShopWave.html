@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ShopWave</title>
+  <style>
+    /* ====== Variables ====== */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#98a0b3; --accent:#7c5cff; --accent-2:#22c1c3; --glass: rgba(255,255,255,0.03);
+      --success:#29c07a; --danger:#ff6b6b; --white:#eaf0ff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#071127 0%, #071a2b 100%);color:var(--white);min-height:100vh}
+
+    .container{max-width:1100px;margin:32px auto;padding:28px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    main{display:grid;grid-template-columns: 1fr 360px;gap:20px;margin-top:22px}
+
+    /* left column */
+    .panel{background:var(--card);padding:16px;border-radius:12px}
+    .controls{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+    input[type=text], select{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:10px;border-radius:8px;color:var(--white);outline:none}
+    button{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:10px 12px;border-radius:10px;color:white;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:10px}
+    .thumb{height:110px;border-radius:8px;background:linear-gradient(90deg,#0b2d4b,#063046);display:flex;align-items:center;justify-content:center;font-size:28px}
+    .meta{display:flex;align-items:center;justify-content:space-between}
+    .price{font-weight:700}
+
+    /* right column */
+    .side{display:flex;flex-direction:column;gap:12px}
+    .cart-items{max-height:320px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+    .cart-row{display:flex;justify-content:space-between;gap:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02)}
+
+    .small{font-size:13px;color:var(--muted)}
+    .muted{color:var(--muted)}
+
+    /* forms */
+    form.row{display:flex;gap:8px;flex-wrap:wrap}
+    label{font-size:13px;color:var(--muted)}
+    input[type=number]{width:110px}
+
+    footer{margin-top:16px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* notification toasts */
+    .toast{position:fixed;right:20px;bottom:20px;min-width:240px;padding:12px;border-radius:10px;background:var(--card);box-shadow:0 8px 20px rgba(2,6,23,0.6);display:flex;gap:12px;align-items:center}
+    .toast.success{border-left:4px solid var(--success)}
+    .toast.warn{border-left:4px solid #f6c85f}
+
+    /* modals */
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:flex;align-items:center;justify-content:center}
+    .modal{background:var(--card);padding:18px;border-radius:12px;width:420px}
+
+    @media (max-width:980px){main{grid-template-columns:1fr;}
+      .side{order:2}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">SW</div>
+        <div>
+          <h1>ShopWave</h1>
+          <p class="lead"></p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div id="userBox" class="small muted">No has iniciado sesión</div>
+        <button id="btnOpenLogin" class="ghost">Iniciar sesión / Registrar</button>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="controls">
+                <input id="search" type="text" placeholder="Buscar productos...">
+                <select id="filterCategory"><option value="">Todas las categorías</option><option>Electrónica</option><option>Ropa</option><option>Hogar</option><option>Libros</option></select>
+                <button id="btnClear">Limpiar</button>
+              </div>
+              <div class="small muted">Usa el buscador o filtra por categoría. Agrega productos desde el panel de administración abajo.</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small muted">Total productos</div>
+              <div id="productCount" style="font-weight:700">0</div>
+            </div>
+          </div>
+
+          <hr style="opacity:0.06;margin:12px 0">
+
+          <div class="products" id="products"></div>
+
+          <hr style="opacity:0.06;margin:12px 0">
+
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div style="flex:1;min-width:260px">
+              <h3 style="margin:0 0 8px 0">Panel administración </h3>
+              <form id="productForm" class="row">
+                <label style="width:100%">Nombre<input id="pname" type="text" required></label>
+                <label>Precio<input id="pprice" type="number" step="0.01" required></label>
+                <label>Categoría<input id="pcat" type="text" required></label>
+                <label>Stock<input id="pstock" type="number" required></label>
+                <label style="width:100%">Descripción<textarea id="pdesc" rows="2" style="width:100%;background:var(--glass);border-radius:8px;padding:8px;color:var(--white);border:1px solid rgba(255,255,255,0.03)"></textarea></label>
+                <button type="submit">Agregar producto</button>
+              </form>
+            </div>
+
+            <div style="width:260px;min-width:200px">
+              <h3 style="margin:0 0 8px 0">Gestión rápida</h3>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <button id="btnSeed" class="ghost">Agregar productos demo</button>
+                <button id="btnExport" class="ghost">Exportar productos (JSON)</button>
+                <button id="btnClearStore" class="ghost">Reset app</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="panel">
+          <h3 style="margin:0 0 8px 0">Carrito de compras</h3>
+          <div class="cart-items" id="cartItems">
+            <div class="small muted">El carrito está vacío</div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div>
+              <div class="small muted">Subtotal</div>
+              <div id="cartSubtotal" style="font-weight:700">$0.00</div>
+            </div>
+            <div style="text-align:right">
+              <button id="btnCheckout">Procesar pedido</button>
+            </div>
+          </div>
+
+          <hr style="opacity:0.06;margin:12px 0">
+          <h4 style="margin:0 0 8px 0">Historial de compras</h4>
+          <div id="orderHistory" style="max-height:160px;overflow:auto;padding:6px;">
+            <div class="small muted">No hay compras aún</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 8px 0">Búsqueda avanzada / Filtros</h3>
+          <label class="small muted">Rango de precio</label>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <input id="minPrice" type="number" placeholder="Mín" />
+            <input id="maxPrice" type="number" placeholder="Máx" />
+            <button id="btnApplyFilter" class="ghost">Aplicar</button>
+          </div>
+
+          <hr style="opacity:0.06;margin:12px 0">
+          <h4 style="margin:0 0 8px 0">Notificaciones</h4>
+          <div class="small muted">Aquí aparecerán confirmaciones de pedido, pagos y avisos de stock.</div>
+        </div>
+
+      </aside>
+    </main>
+
+    <footer>ShopWave<code>localStorage</code></footer>
+  </div>
+
+  <!-- Modals -->
+  <div id="modalRoot" style="display:none"></div>
+
+  <script>
+    // ======= Helpers & Storage keys =======
+    const KEYS = {P:'shopwave_products', U:'shopwave_users', O:'shopwave_orders', C:'shopwave_currentUser'}
+    const $ = (s)=>document.querySelector(s)
+    const $$ = (s)=>Array.from(document.querySelectorAll(s))
+
+    // ======= Notifications (RF08) =======
+    function showNotification(text, type='success'){
+      const t = document.createElement('div'); t.className = 'toast '+(type==='success'?'success':'warn');
+      t.innerHTML = `<div style="flex:1">${text}</div><div style="opacity:.6;font-size:12px;margin-left:8px">ahora</div>`;
+      document.body.appendChild(t);
+      setTimeout(()=>{t.style.transform='translateY(12px)';t.style.opacity='0';},2800);
+      setTimeout(()=>t.remove(),3400);
+    }
+
+    // ======= Init / seed =======
+    function read(key, fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+    function write(key,val){localStorage.setItem(key,JSON.stringify(val))}
+
+    function initData(){
+      if(!read(KEYS.P, null)){
+        write(KEYS.P,[]);
+      }
+      if(!read(KEYS.U, null)){
+        write(KEYS.U,[]);
+      }
+      if(!read(KEYS.O, null)) write(KEYS.O,[])
+      renderProducts(); renderCart(); renderOrderHistory(); updateUserBox();
+    }
+
+    function seedDemo(){
+      const demo = [
+        {id:id(),name:'Auriculares inalámbricos',price:79.99,cat:'Electrónica',stock:12,desc:'Audio claro y cómodo.'},
+        {id:id(),name:'Camiseta clásica',price:19.9,cat:'Ropa',stock:30,desc:'Algodón 100%.'},
+        {id:id(),name:'Lámpara de mesa',price:45.0,cat:'Hogar',stock:10,desc:'LED regulable.'},
+        {id:id(),name:'Libro: JavaScript moderno',price:29.5,cat:'Libros',stock:5,desc:'Guía práctica.'}
+      ];
+      write(KEYS.P,demo); renderProducts(); showNotification('Productos demo agregados');
+    }
+
+    // ======= Utils =======
+    function id(){return 'id_'+Math.random().toString(36).slice(2,9)}
+    function money(v){return '$'+Number(v).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+    // ======= Render products (RF01, RF07) =======
+    function renderProducts(){
+      const container = $('#products'); container.innerHTML='';
+      const products = read(KEYS.P,[]);
+      const search = $('#search').value.trim().toLowerCase();
+      const cat = $('#filterCategory').value;
+      const minP = Number($('#minPrice').value||0); const maxP = Number($('#maxPrice').value||0);
+      const filtered = products.filter(p=>{
+        if(search && !(p.name.toLowerCase().includes(search) || (p.desc||'').toLowerCase().includes(search))) return false;
+        if(cat && p.cat!==cat) return false;
+        if(minP && p.price<minP) return false;
+        if(maxP && maxP>0 && p.price>maxP) return false;
+        return true;
+      });
+
+      $('#productCount').textContent = filtered.length;
+      if(!filtered.length) container.innerHTML='<div class="small muted">No se encontraron productos.</div>';
+      filtered.forEach(p=>{
+        const el = document.createElement('div'); el.className='card';
+        el.innerHTML = `
+          <div class="thumb">${p.name.slice(0,2).toUpperCase()}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:700">${p.name}</div>
+              <div class="small muted">${p.cat} • ${p.stock} en stock</div>
+            </div>
+            <div style="text-align:right">
+              <div class="price">${money(p.price)}</div>
+              <div class="small muted">ID: ${p.id}</div>
+            </div>
+          </div>
+          <div class="small muted">${(p.desc||'')}</div>
+          <div style="display:flex;gap:8px;justify-content:space-between;align-items:center">
+            <div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" value="1" style="width:70px" data-pid="${p.id}" class="qtty" /></div>
+            <div>
+              <button class="addCart" data-id="${p.id}">Agregar</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(el);
+      });
+
+      // attach add events
+      $$('.addCart').forEach(b=>b.onclick=()=>{const pid=b.dataset.id; const q = Number(document.querySelector(`.qtty[data-pid="${pid}"]`).value||1); addToCart(pid,q)})
+    }
+
+    // ======= Cart (RF02) =======
+    function cartKeyForUser(){
+      const u = read(KEYS.C,null); return u?('shopwave_cart_'+u.id):'shopwave_cart_guest'
+    }
+
+    function readCart(){return read(cartKeyForUser(),[])}
+    function writeCart(c){write(cartKeyForUser(),c)}
+
+    function addToCart(productId,qty=1){
+      const products = read(KEYS.P,[]);
+      const p = products.find(x=>x.id===productId);
+      if(!p){ showNotification('Producto no encontrado','warn'); return }
+      if(p.stock<=0){ showNotification('Producto sin stock','warn'); return }
+      const cart = readCart();
+      const row = cart.find(r=>r.id===productId);
+      if(row){ row.qty += qty } else cart.push({id:productId,qty});
+      writeCart(cart); renderCart(); showNotification('Producto agregado al carrito');
+    }
+
+    function renderCart(){
+      const items = readCart(); const products = read(KEYS.P,[]);
+      const container = $('#cartItems'); container.innerHTML='';
+      if(!items.length){ container.innerHTML='<div class="small muted">El carrito está vacío</div>'; $('#cartSubtotal').textContent='$0.00'; return }
+      let subtotal=0;
+      items.forEach(it=>{
+        const p = products.find(x=>x.id===it.id) || {name:'Artículo eliminado',price:0};
+        subtotal += (p.price||0)*it.qty;
+        const row = document.createElement('div'); row.className='cart-row';
+        row.innerHTML = `<div style="flex:1"><div style="font-weight:700">${p.name}</div><div class="small muted">${it.qty} x ${money(p.price)}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div style="font-weight:700">${money((p.price||0)*it.qty)}</div><div style="display:flex;gap:6px"><button class="ghost dec" data-id="${it.id}">-</button><button class="ghost inc" data-id="${it.id}">+</button><button class="ghost remove" data-id="${it.id}">x</button></div></div>`;
+        container.appendChild(row);
+      });
+      $('#cartSubtotal').textContent = money(subtotal);
+
+      $$('.inc').forEach(b=>b.onclick=()=>{changeQty(b.dataset.id,1)});
+      $$('.dec').forEach(b=>b.onclick=()=>{changeQty(b.dataset.id,-1)});
+      $$('.remove').forEach(b=>{b.onclick=()=>{removeFromCart(b.dataset.id)}});
+    }
+
+    function changeQty(pid,delta){const cart=readCart();const row=cart.find(r=>r.id===pid);if(!row) return;row.qty+=delta; if(row.qty<=0) cart.splice(cart.indexOf(row),1); writeCart(cart); renderCart();}
+    function removeFromCart(pid){const cart=readCart(); const idx=cart.findIndex(r=>r.id===pid); if(idx>=0) cart.splice(idx,1); writeCart(cart); renderCart();}
+
+    // ======= Users (RF03) =======
+    function registerUser(email,password,name){
+      const users = read(KEYS.U,[]);
+      if(users.some(u=>u.email===email)) return {ok:false,msg:'El correo ya está registrado'};
+      const newU = {id:id(),email,password,name,created:Date.now()};
+      users.push(newU); write(KEYS.U,users); write(KEYS.C,newU); showNotification('Usuario registrado y conectado'); updateUserBox(); return {ok:true,user:newU}
+    }
+    function loginUser(email,password){const users=read(KEYS.U,[]); const u=users.find(x=>x.email===email && x.password===password); if(!u) return {ok:false,msg:'Credenciales inválidas'}; write(KEYS.C,u); showNotification('Sesión iniciada'); updateUserBox(); return {ok:true,user:u}}
+    function logoutUser(){localStorage.removeItem(KEYS.C); showNotification('Sesión cerrada'); updateUserBox(); renderCart();}
+    function updateUserBox(){const u=read(KEYS.C,null); $('#userBox').textContent = u?(`${u.name} • ${u.email}`):'No has iniciado sesión'}
+
+    // ======= Orders & Payments (RF04 RF05 RF06) =======
+    function renderOrderHistory(){
+      const u = read(KEYS.C,null); const orders = read(KEYS.O,[]); const container = $('#orderHistory'); container.innerHTML='';
+      const list = u? orders.filter(o=>o.userId===u.id) : [];
+      if(!list.length){ container.innerHTML='<div class="small muted">No hay compras aún</div>'; return }
+      list.slice().reverse().forEach(o=>{
+        const item = document.createElement('div'); item.style.padding='8px'; item.style.borderRadius='8px'; item.style.background='rgba(255,255,255,0.02)'; item.style.marginBottom='6px';
+        item.innerHTML=`<div style="display:flex;justify-content:space-between"><div><div style="font-weight:700">Pedido ${o.id}</div><div class="small muted">${new Date(o.created).toLocaleString()}</div></div><div style="text-align:right"><div class="small muted">Estado</div><div style="font-weight:700">${o.status}</div></div></div>`;
+        container.appendChild(item);
+      });
+    }
+
+    function checkout(){
+      const cart = readCart(); if(!cart.length){ showNotification('El carrito está vacío','warn'); return }
+      const u = read(KEYS.C,null);
+      if(!u){ showModalLogin('Para procesar el pedido debes iniciar sesión o crear una cuenta.'); return }
+
+      // show order summary + payment options
+      const products = read(KEYS.P,[]);
+      const orderItems = cart.map(it=>{ const p=products.find(x=>x.id===it.id); return {id:it.id,name:p?.name||'Artículo',price:p?.price||0,qty:it.qty}});
+      const subtotal = orderItems.reduce((s,i)=>s + i.price*i.qty,0);
+      showModalPay({items:orderItems,subtotal});
+    }
+
+    function placeOrder(order, paymentInfo){
+      // minimal processing: reduce stock, store order
+      const products = read(KEYS.P,[]);
+      let ok=true; const problems=[];
+      order.items.forEach(it=>{
+        const p = products.find(x=>x.id===it.id);
+        if(!p || p.stock < it.qty) { ok=false; problems.push(it.name) }
+      });
+      if(!ok){ showNotification('No hay stock suficiente: '+problems.join(', '),'warn'); return false }
+      // reduce stock
+      order.items.forEach(it=>{ const p=products.find(x=>x.id===it.id); p.stock -= it.qty });
+      write(KEYS.P,products);
+
+      // store order
+      const orders = read(KEYS.O,[]);
+      const newOrder = {id:id(), userId:order.userId, items:order.items, total:order.total, payment:paymentInfo, status:'Pagado', created:Date.now() }
+      orders.push(newOrder); write(KEYS.O,orders);
+
+      // clear cart
+      writeCart([]); renderCart(); renderProducts(); renderOrderHistory(); showNotification('Pedido procesado y confirmado');
+      return true
+    }
+
+    // ======= UI Modals =======
+    function showModalLogin(message){
+      const root = $('#modalRoot'); root.style.display='block'; root.innerHTML=`<div class="modal-back"><div class="modal"><h3>Cuenta de usuario</h3><div class="small muted" style="margin-bottom:6px">${message||''}</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input id="m_email" type="text" placeholder="Correo" style="flex:1;background:var(--glass);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input id="m_name" type="text" placeholder="Nombre (para registrar)" style="flex:1;background:var(--glass);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input id="m_pass" type="password" placeholder="Contraseña" style="flex:1;background:var(--glass);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button id="m_close" class="ghost">Cerrar</button><button id="m_login">Iniciar sesión</button><button id="m_register">Registrar</button></div>
+      </div></div>`;
+
+      $('#m_close').onclick=()=>{root.style.display='none';root.innerHTML=''};
+      $('#m_register').onclick=()=>{const e=$('#m_email').value.trim(), p=$('#m_pass').value, n=$('#m_name').value.trim(); if(!e||!p||!n){ alert('Rellena correo, nombre y contraseña'); return } const res=registerUser(e,p,n); if(res.ok) root.style.display='none';}
+      $('#m_login').onclick=()=>{const e=$('#m_email').value.trim(), p=$('#m_pass').value; if(!e||!p){ alert('Rellena correo y contraseña'); return } const res=loginUser(e,p); if(!res.ok) alert(res.msg); else root.style.display='none'}
+    }
+
+    function showModalPay(order){
+      const root = $('#modalRoot'); root.style.display='block';
+      let itemsHtml = order.items.map(i=>`<div style="display:flex;justify-content:space-between"><div>${i.qty} × ${i.name}</div><div>${money(i.price*i.qty)}</div></div>`).join('')
+      root.innerHTML=`<div class="modal-back"><div class="modal"><h3>Confirmar pedido</h3><div class="small muted">Resumen</div><div style="margin-top:8px;margin-bottom:8px">${itemsHtml}</div><div style="display:flex;justify-content:space-between;font-weight:700"><div>Total</div><div>${money(order.subtotal)}</div></div><hr style="opacity:.06;margin:10px 0"><div class="small muted">Método de pago (demo)</div><div style="display:flex;gap:8px;margin-top:8px"><input id="cardNumber" placeholder="Número tarjeta" style="flex:1;background:var(--glass);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="m_cancel" class="ghost">Cancelar</button><button id="m_pay">Pagar</button></div></div></div>`;
+      $('#m_cancel').onclick=()=>{root.style.display='none';root.innerHTML=''};
+      $('#m_pay').onclick=()=>{
+        const card = $('#cardNumber').value.trim(); if(!card){ alert('Ingresa un número de tarjeta (demo)'); return }
+        const user = read(KEYS.C);
+        const orderObj = {userId:user.id, items: order.items, total: order.subtotal};
+        // fake payment processing
+        showNotification('Procesando pago...'); setTimeout(()=>{
+          const ok = placeOrder({items:order.items,total:order.subtotal,userId:user.id}, {method:'tarjeta-demo',card: '****'+card.slice(-4)});
+          if(ok){ root.style.display='none';root.innerHTML=''; }
+        },900);
+      }
+    }
+
+    // ======= Product registration handler =======
+    $('#productForm').addEventListener('submit', e=>{e.preventDefault(); const name=$('#pname').value.trim(), price=Number($('#pprice').value), cat=$('#pcat').value.trim(), stock=Number($('#pstock').value), desc=$('#pdesc').value.trim(); if(!name||!price||!cat) { alert('Completa nombre, precio y categoría'); return } const products=read(KEYS.P,[]);products.push({id:id(),name,price,cat,stock,desc}); write(KEYS.P,products); $('#productForm').reset(); renderProducts(); showNotification('Producto registrado') })
+
+    // quick controls
+    $('#btnSeed').onclick=seedDemo; $('#btnClear').onclick=()=>{$('#search').value='';$('#filterCategory').value='';$('#minPrice').value='';$('#maxPrice').value='';renderProducts()}
+    $('#btnExport').onclick=()=>{const data=read(KEYS.P,[]); const a=document.createElement('a'); a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data,null,2)); a.download='shopwave_products.json'; a.click();}
+    $('#btnClearStore').onclick=()=>{if(confirm('Resetear datos de la aplicación?')){localStorage.clear(); initData(); showNotification('Aplicación reseteada')}}
+
+    // search/filter events
+    $('#search').addEventListener('input',()=>renderProducts()); $('#filterCategory').addEventListener('change',()=>renderProducts()); $('#btnApplyFilter').onclick=()=>renderProducts();
+
+    // open login modal
+    $('#btnOpenLogin').onclick=()=>showModalLogin();
+
+    // checkout button
+    $('#btnCheckout').onclick=checkout;
+
+    // keyboard shortcuts (nice) 
+    document.addEventListener('keydown', e=>{ if(e.key==='/' && document.activeElement.tagName!=='INPUT') { e.preventDefault(); $('#search').focus(); } })
+
+    // storage change sync (in multiple tabs)
+    window.addEventListener('storage', ()=>{ renderProducts(); renderCart(); renderOrderHistory(); updateUserBox(); })
+
+    // init
+    initData();
+  </script>
+</body>
+</html>
